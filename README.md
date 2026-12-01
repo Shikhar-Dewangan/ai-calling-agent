@@ -1,6 +1,6 @@
 # AI Calling Agent
 
-An outbound AI voice agent for student admission outreach. It calls student leads over the phone, talks to them in real time, answers course questions from verified data only, and stores the transcript and call outcome in MySQL.
+An AI voice agent for student admission outreach. It can place outbound calls and answer inbound calls, talk to students in real time, answer course questions from verified data, and store transcripts and call outcomes in MySQL.
 
 Built with **Node.js (ES Modules)**, **Exotel** (telephony), **Google Gemini Live API** (real-time speech-to-speech) and **MySQL**.
 
@@ -29,6 +29,10 @@ Built with **Node.js (ES Modules)**, **Exotel** (telephony), **Google Gemini Liv
 4. Student audio is resampled from 24 kHz to 16 kHz and streamed to Gemini. Gemini's 24 kHz audio is framed into Exotel-compatible chunks and sent back to the student.
 5. Transcripts are saved to MySQL. When the conversation ends, the call outcome and lead status are saved.
 
+### Inbound Exotel calls
+
+To have callers reach the AI directly, assign the ExoPhone to an App Bazaar flow that uses the **Voicebot** applet with bidirectional streaming. Set its WebSocket URL to `wss://your-public-host.example.com/voice-stream?token=<EXOTEL_STREAM_TOKEN>` and set the sample rate to `24000`. Use the same secret value configured as `EXOTEL_STREAM_TOKEN` in the server environment. Do not route the incoming call through a Connect applet that dials the caller or the same ExoPhone; that creates a second call leg and leaves the first caller waiting. Inbound calls are matched to an existing lead by caller number; unknown callers are added as inbound leads.
+
 ### Audio formats
 
 | Direction | Format |
@@ -42,7 +46,7 @@ Built with **Node.js (ES Modules)**, **Exotel** (telephony), **Google Gemini Liv
 
 ## Features
 
-- Outbound calls through Exotel with bidirectional audio streaming
+- Inbound and outbound calls through Exotel with bidirectional audio streaming
 - Real-time conversation with Gemini Live, including student interruption (barge-in)
 - Assistant and student transcripts stored per call in MySQL
 - Course answers grounded in verified data from the database
@@ -128,12 +132,13 @@ backend/
 |---|---|
 | `GEMINI_API_KEY` | Gemini API key |
 | `GEMINI_REALTIME_MODEL` | Gemini Live model name |
-| `EXOTEL_BASE_URL` | Exotel API base URL (for example `https://api.in.exotel.com`) |
+| `EXOTEL_BASE_URL` | Account-region Exotel API HTTPS origin only (use the host provided for your account; the API path is added by the server) |
 | `EXOTEL_API_KEY` | Exotel API key |
 | `EXOTEL_API_TOKEN` | Exotel API token |
 | `EXOTEL_SID` | Exotel account SID |
 | `EXOTEL_CALLER_ID` | Your ExoPhone number |
 | `EXOTEL_STREAM_URL` | Public `wss://` URL of `/voice-stream` |
+| `EXOTEL_STREAM_TOKEN` | Secret required to authenticate Exotel's voice WebSocket; also appended to outbound stream URLs |
 | `EXOTEL_STREAM_SAMPLE_RATE` | Must be `24000` |
 | `EXOTEL_RECORD_CALLS` | Set to `false` to disable recording (default: recording on) |
 | `EXOTEL_MAX_CALL_SECONDS` | Maximum call length in seconds (default `1800`) |
@@ -160,7 +165,7 @@ backend/
 
 - Keep all secrets in `.env`. Do not commit them or print them in logs.
 - REST routes are protected by the internal API key middleware.
-- The `/voice-stream` WebSocket is not covered by Express middleware. Protect it with a separate secret token in the stream URL query string, and verify it when the WebSocket connects.
+- The `/voice-stream` WebSocket authenticates the `token` query parameter against `EXOTEL_STREAM_TOKEN` before accepting a connection.
 - Do not use `INTERNAL_API_KEY` as the stream token. Query strings can appear in proxy logs.
 - Do not log full audio payloads, API keys or full phone numbers.
 

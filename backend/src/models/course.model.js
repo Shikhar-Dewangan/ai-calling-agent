@@ -1,5 +1,4 @@
-
-import { pool } from '../config/db.js';
+import { pool } from "../config/db.js";
 
 export const createCourse = async (data) => {
   const {
@@ -43,7 +42,7 @@ export const getAllCourses = async () => {
 
 export const getCourseById = async (id) => {
   const [rows] = await pool.execute(
-    'SELECT * FROM courses WHERE id = ? LIMIT 1',
+    "SELECT * FROM courses WHERE id = ? LIMIT 1",
     [id]
   );
 

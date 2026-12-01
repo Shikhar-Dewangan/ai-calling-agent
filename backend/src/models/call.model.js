@@ -1,29 +1,60 @@
-
-import { pool } from '../config/db.js';
+import { pool } from "../config/db.js";
 
 const CALL_FIELDS = [
-  'call_sid', 'stream_sid', 'status', 'call_state', 'duration', 'talk_time',
-  'recording_url', 'lead_outcome', 'detected_language', 'transcript_status',
-  'transcript_text', 'summary', 'remarks', 'course', 'followup_date',
-  'callback_schedule_at', 'counsellor_requested', 'counsellor_transfer_status',
-  'request_json', 'response_json', 'call_details_json'
+  "call_sid",
+  "stream_sid",
+  "status",
+  "call_state",
+  "duration",
+  "talk_time",
+  "recording_url",
+  "lead_outcome",
+  "detected_language",
+  "transcript_status",
+  "transcript_text",
+  "summary",
+  "remarks",
+  "course",
+  "followup_date",
+  "callback_schedule_at",
+  "counsellor_requested",
+  "counsellor_transfer_status",
+  "request_json",
+  "response_json",
+  "call_details_json"
 ];
-const CALL_JSON_FIELDS = new Set(['request_json', 'response_json', 'call_details_json']);
+const CALL_JSON_FIELDS = new Set([
+  "request_json",
+  "response_json",
+  "call_details_json"
+]);
 const LEAD_FIELDS = [
-  'name', 'mobile', 'course', 'status', 'last_call_sid', 'last_call_status',
-  'last_called_at', 'followup_date', 'callback_schedule_at', 'remarks'
+  "name",
+  "mobile",
+  "course",
+  "status",
+  "last_call_sid",
+  "last_call_status",
+  "last_called_at",
+  "followup_date",
+  "callback_schedule_at",
+  "remarks"
 ];
 
 const updateRow = async (connection, table, key, id, data, allowedFields) => {
-  const fields = Object.keys(data).filter((field) => allowedFields.includes(field));
+  const fields = Object.keys(data).filter((field) =>
+    allowedFields.includes(field)
+  );
   if (!fields.length) return null;
   const values = fields.map((field) => {
     const value = data[field];
-    return CALL_JSON_FIELDS.has(field) && value != null && typeof value === 'object'
+    return CALL_JSON_FIELDS.has(field) &&
+      value != null &&
+      typeof value === "object"
       ? JSON.stringify(value)
       : value;
   });
-  const assignments = fields.map((field) => `\`${field}\` = ?`).join(', ');
+  const assignments = fields.map((field) => `\`${field}\` = ?`).join(", ");
   const [result] = await connection.execute(
     `UPDATE \`${table}\` SET ${assignments} WHERE \`${key}\` = ?`,
     [...values, id]
@@ -37,8 +68,8 @@ export const createCall = async (callData) => {
     stream_sid,
     lead_id,
     mobile,
-    direction = 'outbound',
-    status = 'initiated',
+    direction = "outbound",
+    status = "initiated",
     course
   } = callData;
 
@@ -62,7 +93,7 @@ export const createCall = async (callData) => {
 
 export const getCallBySid = async (callSid) => {
   const [rows] = await pool.execute(
-    'SELECT * FROM ai_call_logs WHERE call_sid = ? LIMIT 1',
+    "SELECT * FROM ai_call_logs WHERE call_sid = ? LIMIT 1",
     [callSid]
   );
 
@@ -71,7 +102,7 @@ export const getCallBySid = async (callSid) => {
 
 export const getCallByStreamSid = async (streamSid) => {
   const [rows] = await pool.execute(
-    'SELECT * FROM ai_call_logs WHERE stream_sid = ? LIMIT 1',
+    "SELECT * FROM ai_call_logs WHERE stream_sid = ? LIMIT 1",
     [streamSid]
   );
 
@@ -80,7 +111,7 @@ export const getCallByStreamSid = async (streamSid) => {
 
 export const getCallById = async (id) => {
   const [rows] = await pool.execute(
-    'SELECT * FROM ai_call_logs WHERE id = ? LIMIT 1',
+    "SELECT * FROM ai_call_logs WHERE id = ? LIMIT 1",
     [id]
   );
 
@@ -88,7 +119,14 @@ export const getCallById = async (id) => {
 };
 
 export const updateCall = async (callSid, data) => {
-  return updateRow(pool, 'ai_call_logs', 'call_sid', callSid, data, CALL_FIELDS);
+  return updateRow(
+    pool,
+    "ai_call_logs",
+    "call_sid",
+    callSid,
+    data,
+    CALL_FIELDS
+  );
 };
 
 export const getCallsByLead = async (leadId) => {
@@ -102,9 +140,8 @@ export const getCallsByLead = async (leadId) => {
   return rows;
 };
 
-
 export const updateCallById = async (callId, data) => {
-  return updateRow(pool, 'ai_call_logs', 'id', callId, data, CALL_FIELDS);
+  return updateRow(pool, "ai_call_logs", "id", callId, data, CALL_FIELDS);
 };
 
 export const updateRealtimeTranscriptText = async (callId, transcriptText) => {
@@ -116,12 +153,31 @@ export const updateRealtimeTranscriptText = async (callId, transcriptText) => {
   );
 };
 
-export const saveCallOutcomeAndLead = async ({ callId, leadId, callData, leadData }) => {
+export const saveCallOutcomeAndLead = async ({
+  callId,
+  leadId,
+  callData,
+  leadData
+}) => {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-    await updateRow(connection, 'ai_call_logs', 'id', callId, callData, CALL_FIELDS);
-    await updateRow(connection, 'leads', 'lead_id', leadId, leadData, LEAD_FIELDS);
+    await updateRow(
+      connection,
+      "ai_call_logs",
+      "id",
+      callId,
+      callData,
+      CALL_FIELDS
+    );
+    await updateRow(
+      connection,
+      "leads",
+      "lead_id",
+      leadId,
+      leadData,
+      LEAD_FIELDS
+    );
     await connection.commit();
   } catch (error) {
     await connection.rollback();
@@ -185,14 +241,25 @@ export const replaceRecordingTranscripts = async (callId, segments) => {
          (call_log_id, turn_id, realtime_item_id, event_id, speaker,
           transcript_text, language_code, start_ms, end_ms, is_final, transcript_source)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, 'recording')`,
-        [callId, segment.turn_id || null, segment.realtime_item_id || null,
-          segment.event_id || null, segment.speaker, segment.transcript_text,
-          segment.language_code || null, segment.start_ms, segment.end_ms]
+        [
+          callId,
+          segment.turn_id || null,
+          segment.realtime_item_id || null,
+          segment.event_id || null,
+          segment.speaker,
+          segment.transcript_text,
+          segment.language_code || null,
+          segment.start_ms,
+          segment.end_ms
+        ]
       );
     }
     const combinedText = segments
-      .map(({ speaker, transcript_text }) => `${speaker === 'assistant' ? 'Assistant' : speaker === 'student' ? 'Student' : speaker === 'system' ? 'Call transcript' : 'Unidentified speaker'}: ${transcript_text}`)
-      .join('\n');
+      .map(
+        ({ speaker, transcript_text }) =>
+          `${speaker === "assistant" ? "Assistant" : speaker === "student" ? "Student" : speaker === "system" ? "Call transcript" : "Unidentified speaker"}: ${transcript_text}`
+      )
+      .join("\n");
     await connection.execute(
       `UPDATE ai_call_logs SET transcript_status = 'completed', transcript_text = ? WHERE id = ?`,
       [combinedText, callId]

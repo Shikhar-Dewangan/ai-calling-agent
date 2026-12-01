@@ -1,13 +1,7 @@
-
-import { pool } from '../config/db.js';
+import { pool } from "../config/db.js";
 
 export const saveEvent = async (data) => {
-  const {
-    call_log_id,
-    call_sid,
-    event_name,
-    event_json
-  } = data;
+  const { call_log_id, call_sid, event_name, event_json } = data;
 
   const [result] = await pool.execute(
     `INSERT INTO ai_call_events

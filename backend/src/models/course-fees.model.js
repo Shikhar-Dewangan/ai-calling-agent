@@ -1,5 +1,4 @@
-
-import { pool } from '../config/db.js';
+import { pool } from "../config/db.js";
 
 export const createCourseFee = async (data) => {
   const {

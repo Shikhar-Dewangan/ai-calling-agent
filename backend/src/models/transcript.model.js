@@ -1,5 +1,4 @@
-
-import { pool } from '../config/db.js';
+import { pool } from "../config/db.js";
 
 export const saveTranscript = async (data) => {
   const {
@@ -13,7 +12,7 @@ export const saveTranscript = async (data) => {
     start_ms,
     end_ms,
     is_final = true,
-    transcript_source = 'realtime'
+    transcript_source = "realtime"
   } = data;
 
   const [result] = await pool.execute(
@@ -62,7 +61,10 @@ export const getFinalTranscripts = async (callLogId) => {
   return rows;
 };
 
-export const getTranscriptsBySource = async (callLogId, source = 'realtime') => {
+export const getTranscriptsBySource = async (
+  callLogId,
+  source = "realtime"
+) => {
   const [rows] = await pool.execute(
     `SELECT * FROM ai_call_transcripts
      WHERE call_log_id = ? AND transcript_source = ?
